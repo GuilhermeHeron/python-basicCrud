@@ -1,0 +1,11 @@
+para iniar a aplicação digite()
+{
+    "py main.py" ou "python main.py"
+}
+
+
+requirimentos usados()
+{
+    mysql-connector-python==8.0.32
+    bcrypt==4.0.1
+}

@@ -1,0 +1,69 @@
+import bcrypt
+from database import Database
+
+class UserManager:
+    def __init__(self):
+        self.db = Database()
+        self.current_user = None
+
+
+    # CREATE
+    def register(self, username, password):
+        try:
+            hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+            self.db.cursor.execute("INSERT INTO usuarios (username, password) VALUES (%s, %s)",
+                                 (username, hashed))
+            self.db.connection.commit()
+            return True
+        except Exception as e:
+            print(f"Error registering user: {e}")
+            return False
+
+
+
+    # LOGIN
+    def login(self, username, password):
+        try:
+            self.db.cursor.execute("SELECT * FROM usuarios WHERE username = %s", (username,))
+            user = self.db.cursor.fetchone()
+            if user and bcrypt.checkpw(password.encode('utf-8'), user[2].encode('utf-8')):
+                self.current_user = {"idusuarios": user[0], "username": user[1]}
+                return True
+            return False
+        except Exception as e:
+            print(f"Error logging in: {e}")
+            return False
+
+
+    # UPDATE PASSWORD
+    def change_password(self, new_password):
+        if not self.current_user:
+            return False
+        try:
+            hashed = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+            self.db.cursor.execute("UPDATE usuarios SET password = %s WHERE idusuarios = %s",
+                                 (hashed, self.current_user["idusuarios"]))
+            self.db.connection.commit()
+            return True
+        except Exception as e:
+            print(f"Error changing password: {e}")
+            return False
+
+
+    # UPDATE USERNAME
+    def change_username(self, new_username):
+        if not self.current_user:
+            return False
+        try:
+            self.db.cursor.execute("UPDATE usuarios SET username = %s WHERE idusuarios = %s",
+                                 (new_username, self.current_user["idusuarios"]))
+            self.db.connection.commit()
+            self.current_user["username"] = new_username
+            return True
+        except Exception as e:
+            print(f"Error changing username: {e}")
+            return False
+
+
+    def logout(self):
+        self.current_user = None
